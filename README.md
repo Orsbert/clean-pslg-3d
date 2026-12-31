@@ -1,42 +1,39 @@
+# clean-pslg-3d
+
+<img src="img/logo.gif" width="840" alt="The words CLEAN PSLG 3D start as broken lines, then get cleaned from left to right: loose ends join up and new points appear where lines cross">
+
+*The package cleaning up its own name. Loose ends join up, and a new point (orange) appears wherever two lines cross.*
+
+Cleans up a graph of points and lines, with support for 3D points. It splits lines where they cross, splits T-junctions, and merges duplicate points and edges.
+
+This is a fork of [clean-pslg](https://github.com/mikolalysenko/clean-pslg) by Mikola Lysenko. I made it because I needed support for 3D points. The original works on `[x, y]`. This one takes `[x, y, z]` and gives every new point a height.
+
+# Install
+
 ```
-This is a fork of https://github.com/mikolalysenko/clean-pslg. Just forked it because I needed support for 3d points.
+npm i clean-pslg-3d
 ```
-
-# clean-pslg
-
-<img src="img/logo.png">
-
-Resolves all self intersections, t-junctions, and removes duplicate vertices/edges from a [planar straight line graph](https://en.wikipedia.org/wiki/Planar_straight-line_graph) using [iterated snap rounding](http://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.23.220).
-
-# [Demo](https://mikolalysenko.github.io/clean-pslg)
-
-Click on the following link to try out `clean-pslg` in your browser:
-
-[<img src="img/demo.png">](https://mikolalysenko.github.io/clean-pslg)
-
-- [Demo link](https://mikolalysenko.github.io/clean-pslg)
 
 # Example
 
-This module really only does one thing, which is clean up planar straight line graphs. You invoke it by passing it an array of points and an array of edges like so:
+Four lines cross at one spot, and none of them has a point there:
 
 ```javascript
-var cleanPSLG = require("clean-pslg");
+var cleanPSLG = require("clean-pslg-3d");
 
-//Create a planar straight line graph with many degenerate crossings
+// Every point is [x, y, z], where z is the height
 var points = [
-  [0.25, 0.5],
-  [0.75, 0.5],
-  [0.5, 0.25],
-  [0.5, 0.75],
-  [0.25, 0.25],
-  [0.75, 0.75],
-  [0.25, 0.75],
-  [0.75, 0.25],
+  [0.25, 0.5, 0.3],
+  [0.75, 0.5, 0.7],
+  [0.5, 0.25, 0.6],
+  [0.5, 0.75, 0.4],
+  [0.25, 0.25, 0.5],
+  [0.75, 0.75, 0.5],
+  [0.25, 0.75, 0.8],
+  [0.75, 0.25, 0.2],
 ];
 
-//These are the edges of the graph
-//They are defined by pairs of indices of vertices
+// Every edge is a pair of indices into points
 var edges = [
   [0, 1],
   [2, 3],
@@ -44,77 +41,95 @@ var edges = [
   [6, 7],
 ];
 
-//Run clean up on the graph
+// points and edges are changed in place
 if (cleanPSLG(points, edges)) {
-  console.log("removed degeneracies from graph");
+  console.log("cleaned up the graph");
 }
 
-//clean-pslg operates on the graph in place, so after running it the points/edges will be modified
-console.log("points = \n", points);
-console.log("edges = \n", edges);
+console.log("points =", points);
+console.log("edges =", edges);
 ```
+
+<img src="img/example.gif" width="840" alt="Before and after, side by side: four sloped lines cross in 3D, then a new point sits where they meet and each line is split in two">
 
 #### Output
 
-The program will output the following text:
+The new point is the last one, `[0.5, 0.5, 0.5]`:
 
 ```
-removed degeneracies from graph
-points =
- [ [ 0.25, 0.5 ],
-  [ 0.75, 0.5 ],
-  [ 0.5, 0.25 ],
-  [ 0.5, 0.75 ],
-  [ 0.25, 0.25 ],
-  [ 0.75, 0.75 ],
-  [ 0.25, 0.75 ],
-  [ 0.75, 0.25 ],
-  [ 0.5, 0.5 ] ]
-edges =
- [ [ 8, 0 ],
-  [ 1, 8 ],
-  [ 8, 2 ],
-  [ 3, 8 ],
-  [ 8, 4 ],
-  [ 5, 8 ],
-  [ 8, 6 ],
-  [ 7, 8 ],
-  [ 8, 8 ] ]
+cleaned up the graph
+points = [
+  [ 0.25, 0.5, 0.3 ],
+  [ 0.75, 0.5, 0.7 ],
+  [ 0.5, 0.25, 0.6 ],
+  [ 0.5, 0.75, 0.4 ],
+  [ 0.25, 0.25, 0.5 ],
+  [ 0.75, 0.75, 0.5 ],
+  [ 0.25, 0.75, 0.8 ],
+  [ 0.75, 0.25, 0.2 ],
+  [ 0.5, 0.5, 0.5 ]
+]
+edges = [
+  [ 0, 8 ], [ 1, 8 ],
+  [ 2, 8 ], [ 3, 8 ],
+  [ 4, 8 ], [ 5, 8 ],
+  [ 6, 8 ], [ 7, 8 ],
+  [ 8, 8 ]
+]
 ```
 
-Visually, this corresponds to the following refinement of a planar graph:
+# How heights work
 
-<img src="img/example.png">
+Crossings and duplicates are found from above, using only `x` and `y`. Then the height is worked out.
 
-# Install
+#### Duplicate points
 
-```
-npm i clean-pslg
-```
+Points with the same `x` and `y` become one, at the **lowest** height.
+
+<img src="img/duplicates.gif" width="840" alt="Before and after, side by side: two points at the same x and y become one, at the lower height">
+
+#### T-junctions
+
+The line is split where the other one touches it. If their heights differ, the **lowest** one is used.
+
+<img src="img/tjunction.gif" width="840" alt="Before and after, side by side: a line is split where the end of another line touches it">
+
+#### One line over another
+
+They are joined, even if they don't touch in 3D. The new point sits on one of the two lines, and the other line bends to reach it.
+
+<img src="img/bridge.gif" width="840" alt="Before and after, side by side: two lines at different heights are joined at one point">
+
+So this is not for graphs where one line should pass over another, like a bridge over a road.
 
 # API
 
-#### `require('clean-pslg')(points, edges[, colors])`
+#### `require('clean-pslg-3d')(points, edges[, colors])`
 
-Processes an unoriented planar straight line graph defined by `points` and `edges` in place.
+Cleans up the graph in place.
 
-- `points` is an array encoding the vertices of the planar straight line graph as pairs of numbers
-- `edges` is an array encoding the edges of the planar straight line graph as pairs of indices
-- `colors` is an optional array of edge colors. If specified, only merge edges if they have the same color. This can be used to implement orientation preservation or handle solid geometry.
+- `points` is an array of `[x, y, z]`. Plain `[x, y]` points work too, and stay 2D. Don't mix the two.
+- `edges` is an array of pairs of indices into `points`
+- `colors` is an optional array with one color per edge. If you pass it, edges are only merged when they have the same color.
 
-The following degeneracies are handled:
+**Returns** `true` if anything had to be fixed, otherwise `false`
 
-- Duplicate points are merged
-- Duplicate edges are merged
-- T-junctions are split
-- Edge crossings are split
+Good to know:
 
-The resulting graph meets all invariants required by `cdt2d`, so it may be triangulated. Note that this procedure _does not preserve orientation_.
+- **Your arrays are changed.** Make a deep copy first if you need the originals.
+- **The direction of edges is not kept.** `[1, 0]` can come back as `[0, 1]`.
+- **An edge can come back joined to itself**, like `[8, 8]` above. If you don't want those:
 
-**Returns** `true` if repairs were necessary, otherwise `false`
+  ```javascript
+  edges = edges.filter(function (e) {
+    return e[0] !== e[1];
+  });
+  ```
 
-**Note** This is a destructive procedure, which means that the contents of `points` and `edges` may change. If you don't want this to happen, you should make a deep copy of `points` and `edges` before calling `clean-pslg`
+The original was made so its output can be triangulated with [cdt2d](https://github.com/mikolalysenko/cdt2d). That still works here, because `cdt2d` reads `x` and `y`.
 
-# License
+# Credits
+
+The clean up itself is [Mikola Lysenko](https://github.com/mikolalysenko)'s work and uses [iterated snap rounding](http://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.23.220). You can try the original 2D version in his [demo](https://mikolalysenko.github.io/clean-pslg).
 
 (c) 2015 Mikola Lysenko. MIT License
