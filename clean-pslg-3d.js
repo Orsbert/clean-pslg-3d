@@ -12,33 +12,15 @@ var ratVec = require("rat-vec");
 var nextafter = require("nextafter");
 
 var solveIntersection = require("./lib/rat-seg-intersect");
-const { Line3, Vector3 } = require("threejs-math");
-
-function getElevationOf2dPointFromTwo3dEdges(point, edge1, edge2) {
-  const edge1Start = new Vector3(edge1[0][0], edge1[0][2], edge1[0][1]);
-  const edge1End = new Vector3(edge1[1][0], edge1[1][2], edge1[1][1]);
-  const edge2Start = new Vector3(edge2[0][0], edge2[0][2], edge2[0][1]);
-  const edge2End = new Vector3(edge2[1][0], edge2[1][2], edge2[1][1]);
-
-  // Create 3D points for the lines
-  const line1_3d = new Line3(edge1Start, edge1End);
-  const line2_3d = new Line3(edge2Start, edge2End);
-
-  // Calculate the intersection point in 3D space
-  const pointY3D = line1_3d.closestPointToPoint(
-    line2_3d.closestPointToPoint(
-      new Vector3(point[0], 0, point[1]),
-      false,
-      new Vector3()
-    ),
-    false,
-    new Vector3()
-  );
-
-  // The Y-coordinate of the intersection point
-  const pointElevation = pointY3D.y;
-
-  return pointElevation;
+// Height of the line through a and b, directly above or below the 2d point p
+function getElevationAt(p, a, b) {
+  var dx = b[0] - a[0];
+  var dy = b[1] - a[1];
+  if (dx === 0 && dy === 0) {
+    return Math.min(a[2], b[2]);
+  }
+  var t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy);
+  return a[2] + t * (b[2] - a[2]);
 }
 
 // Bounds on a rational number when rounded to a float
@@ -132,10 +114,10 @@ function cutEdges(floatPoints, edges, crossings, junctions, useColor) {
     var ee = edges[e];
     var ef = edges[f];
     var x = solveIntersection(
-      ratVec(floatPoints[ee[0]]),
-      ratVec(floatPoints[ee[1]]),
-      ratVec(floatPoints[ef[0]]),
-      ratVec(floatPoints[ef[1]])
+      ratVec(floatPoints[ee[0]].slice(0, 2)),
+      ratVec(floatPoints[ee[1]].slice(0, 2)),
+      ratVec(floatPoints[ef[0]].slice(0, 2)),
+      ratVec(floatPoints[ef[1]].slice(0, 2))
     );
     if (!x) {
       // Segments are parallel, should already be handled by t-junctions
@@ -143,16 +125,12 @@ function cutEdges(floatPoints, edges, crossings, junctions, useColor) {
     }
     var idx = floatPoints.length;
     const newFloatPoint = [ratToFloat(x[0]), ratToFloat(x[1])];
-    const newFloatPointElevation = getElevationOf2dPointFromTwo3dEdges(
-      newFloatPoint,
-      [floatPoints[ee[0]], floatPoints[ee[1]]],
-      [floatPoints[ef[0]], floatPoints[ef[1]]]
-    );
-    floatPoints.push([
-      newFloatPoint[0],
-      newFloatPoint[1],
-      newFloatPointElevation,
-    ]);
+    if (floatPoints[ee[0]].length > 2) {
+      newFloatPoint.push(
+        getElevationAt(newFloatPoint, floatPoints[ee[0]], floatPoints[ee[1]])
+      );
+    }
+    floatPoints.push(newFloatPoint);
     ratPoints.push(x);
     junctions.push([e, idx], [f, idx]);
   }
@@ -252,11 +230,10 @@ function dedupPoints(floatPoints, ratPoints, floatBounds) {
       // Clear no-dupes flag, zero out label
       noDupes = false;
       // Make each point the top-left point from its cell
-      floatPoints[j] = [
-        Math.min(floatPoints[i][0], floatPoints[j][0]),
-        Math.min(floatPoints[i][1], floatPoints[j][1]),
-        Math.min(floatPoints[i][2], floatPoints[j][2]),
-      ];
+      var q = floatPoints[j];
+      floatPoints[j] = floatPoints[i].map(function (v, k) {
+        return Math.min(v, q[k]);
+      });
     }
   }
 
