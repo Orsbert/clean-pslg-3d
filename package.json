@@ -1,7 +1,7 @@
 {
   "name": "clean-pslg-3d",
-  "version": "0.1.3",
-  "description": "Remove self intersections, t-junctions and duplicate edges/vertices from a planar straight line graph",
+  "version": "0.1.4",
+  "description": "Clean up messy lines in 3D before triangulating: splits lines where they cross, fixes T-junctions and removes duplicate points and edges. Works with cdt2d and three.js",
   "main": "clean-pslg-3d.js",
   "files": [
     "clean-pslg-3d.js",
@@ -36,6 +36,20 @@
     "url": "https://github.com/Orsbert/clean-pslg-3d.git"
   },
   "keywords": [
+    "3d",
+    "threejs",
+    "three.js",
+    "webgl",
+    "triangulation",
+    "triangulate",
+    "cdt2d",
+    "pslg",
+    "clean-pslg",
+    "computational-geometry",
+    "line-intersection",
+    "t-junction",
+    "floor-plan",
+    "roof",
     "planar",
     "straight",
     "line",
